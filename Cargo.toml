@@ -1,0 +1,7 @@
+[package]
+name = "adventofcode-2026"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+quest-helper = { git = "https://github.com/SkiFire13/quest-helper-rs" }

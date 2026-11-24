@@ -1,0 +1,9 @@
+use quest_helper::{init_adventofcode_client, setup_info};
+
+fn main() {
+    quest_helper::run(
+        init_adventofcode_client!(),
+        "2026",
+        setup_info!("./day_template.rs"),
+    );
+}
