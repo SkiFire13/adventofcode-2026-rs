@@ -1,5 +1,7 @@
 use quest_helper::{init_adventofcode_client, setup_info};
 
+mod day1;
+
 fn main() {
     quest_helper::run(
         init_adventofcode_client!(),
