@@ -57,72 +57,70 @@ pub fn part1(input: &str) -> u64 {
 #[register]
 pub fn part2(input: &str) -> String {
     let graph = parse(input);
-    let side = graph.len().isqrt() - 1;
-    assert_eq!(side % 2, 0);
+    let len = graph.len().isqrt();
 
-    let corner_dists = |corner: u16| {
-        let mut queue = vec![corner];
-        let mut next = Vec::new();
-        let mut dists = HashMap::new();
+    let (&corner, _) = graph.iter().find(|(_, dsts)| dsts.len() == 2).unwrap();
 
-        for d in 0usize.. {
-            if queue.is_empty() {
-                break;
-            }
-            for n in queue.drain(..) {
-                let prev = dists.insert(n, d);
-                if prev.is_none() {
-                    for &m in &graph[&n] {
-                        if !dists.contains_key(&m) {
-                            next.push(m);
-                        }
-                    }
-                }
-            }
-            (queue, next) = (next, queue);
+    let mut grid = vec![u16::MAX; len * len];
+    let mut node_to_grid = HashMap::new();
+
+    let mut curr = corner;
+    for x in 0..len {
+        grid[len * 0 + x] = curr;
+        node_to_grid.insert(curr, (x, 0));
+
+        curr = *graph[&curr]
+            .iter()
+            .find(|&&next| graph[&next].len() < 4 && !node_to_grid.contains_key(&next))
+            .unwrap();
+    }
+    for y in 1..len {
+        for x in 0..len {
+            let &node = graph[&grid[len * (y - 1) + x]]
+                .iter()
+                .find(|&next| !node_to_grid.contains_key(next))
+                .unwrap();
+
+            grid[len * y + x] = node;
+            node_to_grid.insert(node, (x, y));
         }
-
-        dists
-    };
-
-    let dists = graph
-        .iter()
-        .filter(|(_, dsts)| dsts.len() == 2)
-        .map(|(&corner, _)| corner_dists(corner))
-        .collect::<Vec<_>>();
+    }
 
     const FIXED: [(u16, usize, usize); 3] = [(1, 47, 30), (2, 29, 59), (3, 56, 35)];
+    let fixed_coords = FIXED.map(|(n, _, _)| node_to_grid[&n]);
 
-    for c1 in 0..4 {
-        for c2 in (0..4).filter(|&c2| c1 != c2) {
-            'c3: for c3 in (0..4).filter(|c3| ![c1, c2].contains(c3)) {
-                let ec = FIXED.map(|(p, _, _)| {
-                    let [d1, d2, d3] = [c1, c2, c3].map(|c| dists[c][&p]);
-                    ((d1 + d3 - side) / 2, (d1 + d2 - side) / 2)
-                });
+    for flipx in 0..2 {
+        let map = |(x, y)| {
+            if flipx == 0 { (len - 1 - x, y) } else { (x, y) }
+        };
+        for flipy in 0..2 {
+            let map = |(x, y)| {
+                let (x, y) = map((x, y));
+                if flipy == 0 { (x, len - 1 - y) } else { (x, y) }
+            };
+            's: for swap in 0..2 {
+                let map = |(x, y)| {
+                    let (x, y) = map((x, y));
+                    if swap == 0 { (y, x) } else { (x, y) }
+                };
 
-                for (i, &(_, gxi, gyi)) in FIXED.iter().enumerate() {
-                    for (j, &(_, gxj, gyj)) in FIXED.iter().enumerate().skip(i + 1) {
-                        let (axi, ayi) = ec[i];
-                        let (axj, ayj) = ec[j];
+                let (_, rx1, ry1) = FIXED[0];
+                let (fx1, fy1) = map(fixed_coords[0]);
 
-                        if axi.wrapping_sub(axj) != gxi.wrapping_sub(gxj)
-                            || ayi.wrapping_sub(ayj) != gyi.wrapping_sub(gyj)
-                        {
-                            continue 'c3;
-                        }
+                let ox = rx1.wrapping_sub(fx1);
+                let oy = ry1.wrapping_sub(fy1);
+
+                for (i, &(_, rx, ry)) in FIXED.iter().enumerate().skip(1) {
+                    let (fx, fy) = map(fixed_coords[i]);
+                    let (ex, ey) = (fx.wrapping_add(ox), fy.wrapping_add(oy));
+                    if ex != rx || ey != ry {
+                        continue 's;
                     }
                 }
 
-                let (_, gx, gy) = FIXED[0];
-                let (ax, ay) = ec[0];
-                let (ox, oy) = (gx - ax, gy - ay);
-
-                let [d1, d2, d3] = [c1, c2, c3].map(|c| dists[c][&2026]);
-
-                let x = ox + (d1 + d3 - side) / 2;
-                let y = oy + (d1 + d2 - side) / 2;
-                return format!("{x},{y}");
+                let (sx, sy) = map(node_to_grid[&2026]);
+                let (sx, sy) = (sx.wrapping_add(ox), sy.wrapping_add(oy));
+                return format!("{sx},{sy}");
             }
         }
     }
