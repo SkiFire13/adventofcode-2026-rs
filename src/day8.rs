@@ -12,27 +12,13 @@ fn parse(input: &str) -> (&str, usize, usize) {
 }
 
 fn solve(seed: &str, start: usize, length: usize) -> String {
-    let goal = start + length;
-
-    let mut password_len = seed.len();
-    let mut es = 0;
-    let mut el = 1;
-
-    let mut ranges = Vec::new();
-
-    while password_len <= goal {
-        ranges.push((password_len + el, es));
-        password_len += el;
-        es += 1;
-        el += 1;
-    }
-
-    (start..goal)
+    (start..start + length)
         .map(|mut i| {
             while i >= seed.len() {
-                let j = ranges.partition_point(|&(e, _)| e <= i);
-                let (e, ps) = ranges[j];
-                i = ps + (e - 1 - i);
+                let d = i - seed.len();
+                let n = (1 + usize::isqrt(8 * d + 1)) / 2;
+                let k = d - n * (n - 1) / 2;
+                i = 2 * n - 2 - k;
             }
 
             seed.as_bytes()[i] as char
