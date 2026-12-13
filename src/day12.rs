@@ -14,47 +14,6 @@ const BOT: usize = 3;
 type SolsSingle = Vec<(usize, u64, usize)>;
 type SolsMany = [HashMap<usize, SolsSingle>; 4];
 
-fn solve_mun(room: &[&[u8]], x: usize, y: usize) -> Option<SolsSingle> {
-    if room[y][x] == b'#' {
-        return None;
-    }
-
-    let (w, h) = (room[0].len(), room.len());
-
-    let mut destinations = Vec::new();
-    let mut frontier = vec![(x, y)];
-    let mut next = Vec::new();
-    let mut seen = HashSet::new();
-    let mut d = 0;
-
-    while !frontier.is_empty() {
-        for (x, y) in frontier.drain(..) {
-            if !seen.insert((x, y)) {
-                continue;
-            }
-
-            if d != 0 {
-                (x == 0).then(|| destinations.push((y, d, RIG)));
-                (x == w - 1).then(|| destinations.push((y, d, LEF)));
-                (y == 0).then(|| destinations.push((x, d, BOT)));
-                (y == h - 1).then(|| destinations.push((x, d, TOP)));
-            }
-
-            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                let (nx, ny) = (x.wrapping_add_signed(dx), y.wrapping_add_signed(dy));
-                if nx < w && ny < h && room[ny][nx] != b'#' {
-                    next.push((nx, ny));
-                }
-            }
-        }
-
-        d += 1;
-        (frontier, next) = (next, frontier);
-    }
-
-    (!destinations.is_empty()).then(|| destinations)
-}
-
 fn solve_rec(
     room: &[&[u8]],
     sols: &[Option<SolsMany>; 256],
@@ -123,29 +82,23 @@ pub fn part1(input: &str) -> u64 {
         rec_rooms[room_id as usize] = Some(recursive);
     }
 
-    let mut solved_rooms = [const { None::<SolsMany> }; 256];
     let (mut rw, mut rh) = (1, 1);
-    for (r, room) in mun_rooms.iter().enumerate() {
-        let Some(room) = room else { continue };
-        (rw, rh) = (room[0].len(), room.len());
+    let (mut iw, mut ih) = (1, 1);
 
-        let solved_room = solved_rooms[r].insert(array::from_fn(|_| HashMap::new()));
+    let mut solved_rooms = [const { None::<SolsMany> }; 256];
+    solved_rooms[b'#' as usize] = Some(array::from_fn(|_| HashMap::new()));
+    solved_rooms[b'.' as usize] = Some(array::from_fn(|dir| {
+        let next = [(0, 0, TOP), (0, 0, BOT), (0, 0, LEF), (0, 0, RIG)]
+            .into_iter()
+            .filter(|&(_, _, ndir)| ndir != dir ^ 1)
+            .collect();
+        HashMap::from([(0, next)])
+    }));
 
-        for x in 0..rw {
-            solved_room[TOP].extend(solve_mun(room, x, 0).map(|d| (x, d)));
-            solved_room[BOT].extend(solve_mun(room, x, rh - 1).map(|d| (x, d)));
-        }
-        for y in 0..rh {
-            solved_room[LEF].extend(solve_mun(room, 0, y).map(|d| (y, d)));
-            solved_room[RIG].extend(solve_mun(room, rw - 1, y).map(|d| (y, d)));
-        }
-    }
-
-    let (mut iw, mut ih) = (rw, rh);
-
-    for _ in 0..8 {
+    for i in 0..9 {
         let mut new_solved_rooms = [const { None::<SolsMany> }; 256];
-        for (r, room) in rec_rooms.iter().enumerate() {
+        let rooms = if i == 0 { &mun_rooms } else { &rec_rooms };
+        for (r, room) in rooms.iter().enumerate() {
             let Some(room) = room else { continue };
             (rw, rh) = (room[0].len(), room.len());
 
